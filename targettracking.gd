@@ -8,6 +8,8 @@ extends Area2D
 # Marge d'éloignement par rapport aux bords de l'écran (en pixels)
 @export var screen_margin: float = 120.0
 
+const BASE_RADIUS: float = 50.0
+
 var current_velocity: Vector2 = Vector2.ZERO
 var target_velocity: Vector2 = Vector2.ZERO
 
@@ -39,7 +41,11 @@ func start_moving() -> void:
 	pick_new_target_velocity()
 
 func _process(delta: float) -> void:
+	var cursor_pos := Sessionmanager.get_cursor_pos()
+	var now_hovered := position.distance_to(cursor_pos) <= (BASE_RADIUS * target_scale)
+
 	if not is_moving:
+		is_hovered = now_hovered
 		return
 
 	var screen_size = get_viewport_rect().size
@@ -63,15 +69,19 @@ func _process(delta: float) -> void:
 	position.x = clamp(position.x, bounds_min.x, bounds_max.x)
 	position.y = clamp(position.y, bounds_min.y, bounds_max.y)
 
-	# Échantillonnage de la précision
-	var mouse_pos = get_global_mouse_position()
-	distance_samples.append(position.distance_to(mouse_pos))
+# Échantillonnage de la précision (remplace l'ancien bloc mouse_pos / is_hovered)
+	distance_samples.append(position.distance_to(cursor_pos))
 
-	# Cumul du temps de tracking
-	if is_hovered:
-		var now = Time.get_ticks_msec()
-		tracked_time_msec += (now - last_enter_time)
+	var now := Time.get_ticks_msec()
+	if now_hovered:
+		if is_hovered:
+			tracked_time_msec += (now - last_enter_time)
+		is_hovered = true
 		last_enter_time = now
+	else:
+		if is_hovered:
+			tracked_time_msec += (now - last_enter_time)
+		is_hovered = false
 
 func pick_new_target_velocity() -> void:
 	strafe_timer = 0.0
@@ -94,15 +104,4 @@ func pick_new_target_velocity() -> void:
 	
 	var speed_factor = randf_range(0.6, 1.0)
 	target_velocity = blended_dir * (max_speed * speed_factor)
-
-func _on_mouse_entered() -> void:
-	is_hovered = true
-	if is_moving:
-		last_enter_time = Time.get_ticks_msec()
-
-func _on_mouse_exited() -> void:
-	if is_hovered:
-		if is_moving:
-			var now = Time.get_ticks_msec()
-			tracked_time_msec += (now - last_enter_time)
-		is_hovered = false
+	

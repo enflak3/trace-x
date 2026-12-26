@@ -15,6 +15,3 @@ shape = SubResource("CircleShape2D_jblpq")
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=2138523250]
 scale = Vector2(0.277, 0.277)
 texture = ExtResource("1_ya0yw")
-
-[connection signal="mouse_entered" from="." to="." method="_on_mouse_entered"]
-[connection signal="mouse_exited" from="." to="." method="_on_mouse_exited"]

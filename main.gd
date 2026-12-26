@@ -5,6 +5,8 @@ var target_scene: PackedScene = preload("res://target.tscn")
 @onready var btn_resume: Button = $PauseLayer/PauseMenu/VBoxContainer/BtnResume
 @onready var btn_quit: Button = $PauseLayer/PauseMenu/VBoxContainer/BtnQuit
 
+const TARGET_RADIUS: float = 50.0
+
 var max_targets: int = 10
 var targets_hit_count: int = 0
 var total_clicks: int = 0
@@ -24,35 +26,38 @@ var session_data: Array = []
 
 func _ready() -> void:
 	is_session_active = true
-	spawn_target()
 	max_targets = Sessionmanager.target_count_setting
-	
-	# Initialisation du menu pause
+	Sessionmanager.enable_virtual_cursor(true)
+	spawn_target()
+
 	pause_menu.visible = false
 	btn_resume.pressed.connect(_resume_game)
 	btn_quit.pressed.connect(_quit_to_menu)
 
 func _process(_delta: float) -> void:
 	if is_tracking_path:
-		var current_mouse = get_global_mouse_position()
+		var current_mouse = Sessionmanager.get_cursor_pos()
 		if mouse_path.is_empty() or mouse_path[-1].distance_to(current_mouse) > 2.0:
 			mouse_path.append(current_mouse)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_session_active:
+	if not is_session_active or get_tree().paused:
 		return
 
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		var now = Time.get_ticks_msec()
-		# Si un hit a eu lieu il y a moins de 60 ms (rebond de trame / touchpad), on ignore
+		var click_pos := Sessionmanager.get_cursor_pos()
+
+		if is_instance_valid(current_target):
+			var target_pos := current_target.position
+			if click_pos.distance_to(target_pos) <= TARGET_RADIUS:
+				var reaction_time: int = Time.get_ticks_msec() - current_target.spawn_time
+				current_target.queue_free()
+				_on_target_hit(reaction_time, target_pos, click_pos)
+				return
+
+		var now := Time.get_ticks_msec()
 		if now - last_hit_timestamp_ms < 60:
 			return
-
-		# Sécurité supplémentaire : vérifie si le clic est tombé dans le rayon de la cible active
-		if is_instance_valid(current_target):
-			var dist = get_global_mouse_position().distance_to(current_target.position)
-			if dist <= 36.0: # Rayon de la cible avec marge
-				return
 
 		total_clicks += 1
 		print("Tir manqué ! Total clics : ", total_clicks)
@@ -73,13 +78,12 @@ func spawn_target() -> void:
 
 	current_target = target
 	target_spawn_pos = target.position
-	mouse_pos_at_spawn = get_global_mouse_position()
+	mouse_pos_at_spawn = Sessionmanager.get_cursor_pos()
 
 	mouse_path.clear()
 	mouse_path.append(mouse_pos_at_spawn)
 	is_tracking_path = true
 
-	target.target_hit.connect(_on_target_hit)
 	add_child(target)
 
 func _on_target_hit(reaction_time: int, target_pos: Vector2, click_pos: Vector2) -> void:
@@ -155,7 +159,7 @@ func finish_session() -> void:
 
 	# 2. Précision de centrage (moyenne sur tous les tirs réussis)
 	# Rayon standard de la cible : 32 px (ajuste si ton CollisionShape2D est différent)
-	var target_radius: float = 32.0
+	var target_radius: float = TARGET_RADIUS
 	var total_centering_pct: float = 0.0
 
 	for shot in session_data:
@@ -179,6 +183,7 @@ func finish_session() -> void:
 	}
 
 	Sessionmanager.save_session("flick", flick_metrics)
+	Sessionmanager.disable_virtual_cursor()
 	get_tree().change_scene_to_file("res://resultscreen.tscn")
 
 func calculate_micro_corrections(points: Array[Vector2]) -> int:
@@ -209,11 +214,18 @@ func _input(event: InputEvent) -> void:
 func _pause_game() -> void:
 	get_tree().paused = true
 	pause_menu.visible = true
+	Sessionmanager.disable_virtual_cursor()
 
 func _resume_game() -> void:
 	get_tree().paused = false
 	pause_menu.visible = false
+	Sessionmanager.enable_virtual_cursor(false)
 
 func _quit_to_menu() -> void:
-	get_tree().paused = false # Indispensable avant de changer de scène
+	get_tree().paused = false
+	Sessionmanager.disable_virtual_cursor()
 	get_tree().change_scene_to_file("res://main_menu.tscn")
+
+func _exit_tree() -> void:
+	if is_instance_valid(Sessionmanager):
+		Sessionmanager.disable_virtual_cursor()

@@ -1,5 +1,9 @@
 extends Node2D
 
+@onready var pause_menu: PanelContainer = $PauseLayer/PauseMenu
+@onready var btn_resume: Button = $PauseLayer/PauseMenu/VBoxContainer/BtnResume
+@onready var btn_quit: Button = $PauseLayer/PauseMenu/VBoxContainer/BtnQuit
+
 var tracking_target_scene: PackedScene = preload("res://targettracking.tscn")
 
 const COUNTDOWN_DURATION_SEC: float = 3.0
@@ -14,6 +18,10 @@ var active_target: Area2D = null
 var session_active: bool = false
 
 func _ready() -> void:
+	Sessionmanager.enable_virtual_cursor(true)
+	pause_menu.visible = false
+	btn_resume.pressed.connect(_resume_game)
+	btn_quit.pressed.connect(_quit_to_menu)
 	_setup_countdown_ui()
 	prepare_tracking_session()
 
@@ -107,8 +115,37 @@ func finish_tracking_session() -> void:
 	Sessionmanager.save_session("tracking", tracking_metrics)
 	active_target.queue_free()
 	# Transition automatique vers le récap
+	Sessionmanager.disable_virtual_cursor()
 	get_tree().change_scene_to_file("res://resultscreen.tscn")
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		get_tree().change_scene_to_file("res://main_menu.tscn")
+		if get_tree().paused:
+			_resume_game()
+		else:
+			_pause_game()
+
+func _pause_game() -> void:
+	if is_instance_valid(active_target) and active_target.is_hovered and active_target.is_moving:
+		var now := Time.get_ticks_msec()
+		active_target.tracked_time_msec += (now - active_target.last_enter_time)
+		active_target.last_enter_time = now
+	get_tree().paused = true
+	pause_menu.visible = true
+	Sessionmanager.disable_virtual_cursor()
+
+func _resume_game() -> void:
+	if is_instance_valid(active_target) and active_target.is_hovered and active_target.is_moving:
+		active_target.last_enter_time = Time.get_ticks_msec()
+	get_tree().paused = false
+	pause_menu.visible = false
+	Sessionmanager.enable_virtual_cursor(false)
+
+func _quit_to_menu() -> void:
+	get_tree().paused = false
+	Sessionmanager.disable_virtual_cursor()
+	get_tree().change_scene_to_file("res://main_menu.tscn")
+
+func _exit_tree() -> void:
+	if is_instance_valid(Sessionmanager):
+		Sessionmanager.disable_virtual_cursor()
