@@ -10,6 +10,8 @@ extends Control
 @onready var retry_button: Button = $PanelContainer/VBoxContainer/buttoncontainer/retrybutton
 @onready var menu_button: Button = $PanelContainer/VBoxContainer/buttoncontainer/menubutton
 
+Sessionmanager.disable_virtual_cursor()
+
 var last_mode: String = ""
 
 const DIFFICULTY_LABELS: Dictionary = {
