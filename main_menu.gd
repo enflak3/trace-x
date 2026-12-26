@@ -6,6 +6,8 @@ extends Control
 @onready var btn_tracking: Button = $VBoxContainer/BtnTracking
 @onready var btn_settings: Button = $BtnSettings
 @onready var btn_quit: Button = $VBoxContainer/BtnQuit
+@onready var sens_slider: HSlider = $SettingsPanel/VBoxContainer/SensHBox/SensSlider
+@onready var sens_spinbox: SpinBox = $SettingsPanel/VBoxContainer/SensHBox/SensSpinBox
 
 # Sélecteur Flick
 @onready var flick_panel: PanelContainer = $FlickSelectPanel
@@ -31,6 +33,7 @@ extends Control
 var fps_values: Array[int] = [0, 30, 60, 120, 144, 165, 240, 360]
 
 func _ready() -> void:
+	Sessionmanager.disable_virtual_cursor()
 	# Fallback si BtnQuit ou BtnSettings ont été placés ailleurs
 	if not btn_settings:
 		btn_settings = get_node_or_null("VBoxContainer/BtnSettings")
@@ -107,6 +110,31 @@ func _on_fps_selected(index: int) -> void:
 
 func _on_show_fps_toggled(toggled_on: bool) -> void:
 	Sessionmanager.set_fps_display(toggled_on)
+	
+func _setup_sensitivity_ui() -> void:
+	sens_slider.min_value = Sessionmanager.MIN_SENS_PCT
+	sens_slider.max_value = Sessionmanager.MAX_SENS_PCT
+	sens_slider.step = 1.0
+	sens_slider.value = Sessionmanager.mouse_sensitivity_pct
+
+	sens_spinbox.min_value = Sessionmanager.MIN_SENS_PCT
+	sens_spinbox.max_value = Sessionmanager.MAX_SENS_PCT
+	sens_spinbox.step = 1.0
+	sens_spinbox.format = "%d %%"
+	sens_spinbox.value = Sessionmanager.mouse_sensitivity_pct
+
+	# Applique la police Orbitron au champ texte interne du SpinBox
+	var orbitron := load("res://Orbitron-VariableFont_wght.ttf")
+	sens_spinbox.get_line_edit().add_theme_font_override("font", orbitron)
+
+	sens_slider.value_changed.connect(func(v: float):
+		sens_spinbox.set_value_no_signal(v)
+		Sessionmanager.mouse_sensitivity_pct = v
+	)
+	sens_spinbox.value_changed.connect(func(v: float):
+		sens_slider.set_value_no_signal(v)
+		Sessionmanager.mouse_sensitivity_pct = v
+	)
 
 # --- Navigation ---
 func _on_settings_pressed() -> void:
