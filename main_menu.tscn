@@ -180,7 +180,7 @@ text = "Retour"
 
 [node name="SettingsPanel" type="PanelContainer" parent="." unique_id=1013090093]
 visible = false
-custom_minimum_size = Vector2(280, 200)
+custom_minimum_size = Vector2(420, 240)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -227,6 +227,33 @@ theme_override_fonts/font = ExtResource("2_7vrkn")
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_7vrkn")
 text = "Afficher les FPS"
+
+[node name="SensHBox" type="HBoxContainer" parent="SettingsPanel/VBoxContainer" unique_id=762175117]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="SettingsPanel/VBoxContainer/SensHBox" unique_id=91663753]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_7vrkn")
+text = "Sensibilité :"
+
+[node name="SensSlider" type="HSlider" parent="SettingsPanel/VBoxContainer/SensHBox" unique_id=1037326094]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 10.0
+max_value = 300.0
+value = 100.0
+
+[node name="SensSpinBox" type="SpinBox" parent="SettingsPanel/VBoxContainer/SensHBox" unique_id=1533382301]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+min_value = 10.0
+max_value = 300.0
+value = 100.0
+alignment = 1
+select_all_on_focus = true
 
 [node name="BtnClose" type="Button" parent="SettingsPanel/VBoxContainer" unique_id=1136473757]
 custom_minimum_size = Vector2(0, 36)
