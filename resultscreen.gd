@@ -10,8 +10,6 @@ extends Control
 @onready var retry_button: Button = $PanelContainer/VBoxContainer/buttoncontainer/retrybutton
 @onready var menu_button: Button = $PanelContainer/VBoxContainer/buttoncontainer/menubutton
 
-Sessionmanager.disable_virtual_cursor()
-
 var last_mode: String = ""
 
 const DIFFICULTY_LABELS: Dictionary = {
@@ -21,6 +19,7 @@ const DIFFICULTY_LABELS: Dictionary = {
 }
 
 func _ready() -> void:
+	Sessionmanager.disable_virtual_cursor()
 	retry_button.pressed.connect(_on_retry_pressed)
 	menu_button.pressed.connect(_on_menu_pressed)
 	display_last_results()

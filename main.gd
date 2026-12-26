@@ -50,7 +50,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if is_instance_valid(current_target):
 			var target_pos := current_target.position
 			if click_pos.distance_to(target_pos) <= TARGET_RADIUS:
-				var reaction_time := Time.get_ticks_msec() - current_target.spawn_time
+				var reaction_time: int = Time.get_ticks_msec() - current_target.spawn_time
 				current_target.queue_free()
 				_on_target_hit(reaction_time, target_pos, click_pos)
 				return
@@ -84,7 +84,6 @@ func spawn_target() -> void:
 	mouse_path.append(mouse_pos_at_spawn)
 	is_tracking_path = true
 
-	target.target_hit.connect(_on_target_hit)
 	add_child(target)
 
 func _on_target_hit(reaction_time: int, target_pos: Vector2, click_pos: Vector2) -> void:

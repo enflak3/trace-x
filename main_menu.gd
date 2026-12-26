@@ -91,11 +91,14 @@ func _setup_settings_ui() -> void:
 	btn_fps_limit.selected = idx if idx != -1 else 0
 	btn_fps_limit.item_selected.connect(_on_fps_selected)
 
-	# 3. Afficher les FPS
+# 3. Afficher les FPS
 	btn_show_fps.button_pressed = Sessionmanager.show_fps
 	btn_show_fps.toggled.connect(_on_show_fps_toggled)
 
-	# 4. Bouton Fermer
+	# 4. Sensibilité
+	_setup_sensitivity_ui()
+
+	# 5. Bouton Fermer
 	btn_close.pressed.connect(_on_close_settings_pressed)
 
 # --- Actions Paramètres ---
